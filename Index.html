@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cálculo Mental</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–bg: #0a0a0f;
+–card: #12121a;
+–border: #1e1e2e;
+–accent: #00ff88;
+–accent2: #ff3366;
+–accent3: #ffcc00;
+–text: #e8e8f0;
+–muted: #555566;
+}
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Space Mono’, monospace;
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 20px;
+overflow: hidden;
+}
+
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background:
+radial-gradient(ellipse 60% 40% at 20% 20%, rgba(0,255,136,0.05) 0%, transparent 70%),
+radial-gradient(ellipse 40% 60% at 80% 80%, rgba(255,51,102,0.05) 0%, transparent 70%);
+pointer-events: none;
+}
+
+/* Grid lines */
+body::after {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+}
+
+.container {
+width: 100%;
+max-width: 480px;
+position: relative;
+z-index: 1;
+}
+
+/* HEADER */
+.header {
+display: flex;
+justify-content: space-between;
+align-items: flex-end;
+margin-bottom: 24px;
+}
+
+.title {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 48px;
+letter-spacing: 4px;
+line-height: 1;
+background: linear-gradient(135deg, var(–accent), var(–accent3));
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+
+.score-box {
+text-align: right;
+}
+
+.score-label {
+font-size: 9px;
+color: var(–muted);
+letter-spacing: 3px;
+text-transform: uppercase;
+}
+
+.score-value {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 36px;
+color: var(–accent);
+line-height: 1;
+}
+
+/* GAME CARD */
+.game-card {
+background: var(–card);
+border: 1px solid var(–border);
+border-radius: 4px;
+padding: 32px 28px;
+position: relative;
+overflow: hidden;
+}
+
+.game-card::before {
+content: ‘’;
+position: absolute;
+top: 0; left: 0; right: 0;
+height: 2px;
+background: linear-gradient(90deg, var(–accent), var(–accent3), var(–accent2));
+}
+
+/* LEVEL & TIMER ROW */
+.meta-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 28px;
+}
+
+.level-pills {
+display: flex;
+gap: 6px;
+}
+
+.pill {
+font-size: 9px;
+letter-spacing: 2px;
+padding: 4px 10px;
+border: 1px solid var(–border);
+border-radius: 2px;
+cursor: pointer;
+transition: all 0.15s;
+color: var(–muted);
+background: transparent;
+font-family: ‘Space Mono’, monospace;
+}
+
+.pill.active {
+border-color: var(–accent);
+color: var(–accent);
+background: rgba(0,255,136,0.08);
+}
+
+.pill:hover:not(.active) {
+border-color: var(–text);
+color: var(–text);
+}
+
+/* TIMER BAR */
+.timer-container {
+text-align: right;
+}
+
+.timer-num {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 28px;
+line-height: 1;
+color: var(–accent3);
+transition: color 0.3s;
+}
+
+.timer-num.danger { color: var(–accent2); }
+
+.timer-bar-wrap {
+width: 80px;
+height: 3px;
+background: var(–border);
+border-radius: 2px;
+overflow: hidden;
+margin-top: 4px;
+}
+
+.timer-bar {
+height: 100%;
+background: var(–accent3);
+border-radius: 2px;
+transition: width 0.1s linear, background 0.3s;
+transform-origin: left;
+}
+
+.timer-bar.danger { background: var(–accent2); }
+
+/* QUESTION AREA */
+.question-wrap {
+text-align: center;
+padding: 32px 0 28px;
+}
+
+.operation-badge {
+display: inline-block;
+font-size: 9px;
+letter-spacing: 3px;
+color: var(–muted);
+text-transform: uppercase;
+margin-bottom: 16px;
+}
+
+.question {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 52px;
+letter-spacing: 4px;
+line-height: 1.15;
+color: var(–text);
+transition: transform 0.15s, opacity 0.15s;
+word-break: break-word;
+}
+
+.question.pop {
+animation: qpop 0.25s ease;
+}
+
+@keyframes qpop {
+0% { transform: scale(0.8); opacity: 0; }
+60% { transform: scale(1.05); }
+100% { transform: scale(1); opacity: 1; }
+}
+
+/* OPTIONS GRID */
+.options-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+}
+
+.opt-btn {
+background: transparent;
+border: 1px solid var(–border);
+color: var(–text);
+font-family: ‘Bebas Neue’, cursive;
+font-size: 36px;
+letter-spacing: 2px;
+padding: 16px;
+border-radius: 4px;
+cursor: pointer;
+transition: all 0.12s;
+position: relative;
+overflow: hidden;
+}
+
+.opt-btn::before {
+content: ‘’;
+position: absolute;
+inset: 0;
+background: var(–accent);
+opacity: 0;
+transition: opacity 0.12s;
+}
+
+.opt-btn:hover::before { opacity: 0.06; }
+.opt-btn:hover { border-color: var(–accent); transform: translateY(-1px); }
+.opt-btn:active { transform: translateY(0); }
+
+.opt-btn.correct {
+border-color: var(–accent);
+background: rgba(0,255,136,0.15);
+color: var(–accent);
+animation: correct-flash 0.4s ease;
+}
+
+.opt-btn.wrong {
+border-color: var(–accent2);
+background: rgba(255,51,102,0.15);
+color: var(–accent2);
+animation: shake 0.35s ease;
+}
+
+@keyframes correct-flash {
+0% { box-shadow: 0 0 0 0 rgba(0,255,136,0.5); }
+100% { box-shadow: 0 0 20px 0 rgba(0,255,136,0); }
+}
+
+@keyframes shake {
+0%, 100% { transform: translateX(0); }
+25% { transform: translateX(-6px); }
+75% { transform: translateX(6px); }
+}
+
+/* STREAK */
+.streak-row {
+display: flex;
+align-items: center;
+gap: 8px;
+margin-top: 20px;
+justify-content: center;
+}
+
+.streak-dot {
+width: 8px; height: 8px;
+border-radius: 50%;
+background: var(–border);
+transition: background 0.2s, transform 0.2s;
+}
+
+.streak-dot.lit {
+background: var(–accent);
+transform: scale(1.3);
+box-shadow: 0 0 6px var(–accent);
+}
+
+.streak-dot.partial {
+background: var(–accent3);
+box-shadow: 0 0 4px var(–accent3);
+}
+
+/* FEEDBACK TOAST */
+.feedback {
+position: fixed;
+top: 20px;
+left: 50%;
+transform: translateX(-50%) translateY(-60px);
+background: var(–accent);
+color: #000;
+font-family: ‘Bebas Neue’, cursive;
+font-size: 20px;
+letter-spacing: 3px;
+padding: 10px 24px;
+border-radius: 2px;
+transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+z-index: 100;
+pointer-events: none;
+}
+
+.feedback.wrong-fb {
+background: var(–accent2);
+color: #fff;
+}
+
+.feedback.show {
+transform: translateX(-50%) translateY(0);
+}
+
+/* SCREENS */
+.screen {
+display: none;
+flex-direction: column;
+align-items: center;
+text-align: center;
+padding: 40px 28px;
+}
+
+.screen.active { display: flex; }
+
+.screen-title {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 52px;
+letter-spacing: 4px;
+margin-bottom: 8px;
+}
+
+.screen-sub {
+font-size: 11px;
+color: var(–muted);
+letter-spacing: 2px;
+margin-bottom: 32px;
+}
+
+.big-score {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 120px;
+line-height: 1;
+background: linear-gradient(135deg, var(–accent), var(–accent3));
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+
+.stats-row {
+display: flex;
+gap: 32px;
+margin: 24px 0 32px;
+}
+
+.stat {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 4px;
+}
+
+.stat-val {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 32px;
+color: var(–text);
+}
+
+.stat-lbl {
+font-size: 9px;
+color: var(–muted);
+letter-spacing: 2px;
+}
+
+.btn-main {
+background: var(–accent);
+color: #000;
+border: none;
+font-family: ‘Bebas Neue’, cursive;
+font-size: 20px;
+letter-spacing: 4px;
+padding: 14px 48px;
+border-radius: 2px;
+cursor: pointer;
+transition: all 0.15s;
+margin-top: 8px;
+}
+
+.btn-main:hover {
+background: #00ffaa;
+transform: translateY(-2px);
+box-shadow: 0 8px 24px rgba(0,255,136,0.3);
+}
+
+/* MULTIPLIER */
+.multiplier {
+position: absolute;
+top: 10px;
+right: 10px;
+font-family: ‘Bebas Neue’, cursive;
+font-size: 14px;
+color: var(–accent3);
+letter-spacing: 2px;
+opacity: 0;
+transition: opacity 0.3s;
+}
+
+.multiplier.visible { opacity: 1; }
+
+/* START SCREEN */
+.mode-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+width: 100%;
+margin-bottom: 24px;
+}
+
+.mode-btn {
+background: transparent;
+border: 1px solid var(–border);
+color: var(–text);
+font-family: ‘Space Mono’, monospace;
+font-size: 11px;
+padding: 14px 10px;
+border-radius: 4px;
+cursor: pointer;
+transition: all 0.15s;
+}
+
+.mode-btn:hover, .mode-btn.selected {
+border-color: var(–accent);
+color: var(–accent);
+background: rgba(0,255,136,0.06);
+}
+
+.mode-icon {
+font-size: 20px;
+display: block;
+margin-bottom: 6px;
+}
+</style>
+
+</head>
+<body>
+
+<div id="feedback" class="feedback">¡CORRECTO!</div>
+
+<div class="container">
+
+  <!-- START SCREEN -->
+
+  <div id="startScreen" class="game-card screen active">
+    <div class="screen-title" style="background:linear-gradient(135deg,#00ff88,#ffcc00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">CÁLCULO<br>MENTAL</div>
+    <div class="screen-sub">ELIGE TU MODO DE JUEGO</div>
+
+```
+<div class="mode-grid">
+  <button class="mode-btn selected" data-mode="mixed" onclick="selectMode(this,'mixed')">
+    <span class="mode-icon">🎲</span>MIXTO
+  </button>
+  <button class="mode-btn" data-mode="suma" onclick="selectMode(this,'suma')">
+    <span class="mode-icon">➕</span>SUMA
+  </button>
+  <button class="mode-btn" data-mode="resta" onclick="selectMode(this,'resta')">
+    <span class="mode-icon">➖</span>RESTA
+  </button>
+  <button class="mode-btn" data-mode="multi" onclick="selectMode(this,'multi')">
+    <span class="mode-icon">✖️</span>MULTIPLICAR
+  </button>
+  <button class="mode-btn" data-mode="cadena" onclick="selectMode(this,'cadena')" style="grid-column:span 2; border-color:#a855f7; color:#a855f7;">
+    <span class="mode-icon">🔗</span>CADENA &nbsp;<span style="font-size:9px;opacity:0.7;letter-spacing:1px;">3 + 7 × 2 - 4 = ?</span>
+  </button>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:24px;">
+  <button class="pill active" onclick="selectDiff(this,'facil')">FÁCIL</button>
+  <button class="pill" onclick="selectDiff(this,'medio')">MEDIO</button>
+  <button class="pill" onclick="selectDiff(this,'dificil')">DIFÍCIL</button>
+</div>
+
+<button class="btn-main" onclick="startGame()">EMPEZAR</button>
+```
+
+  </div>
+
+  <!-- GAME SCREEN -->
+
+  <div id="gameScreen" style="display:none;">
+    <div class="header">
+      <div>
+        <button onclick="goToMenu()" style="background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;padding:5px 12px;border-radius:2px;cursor:pointer;margin-bottom:8px;display:block;transition:all 0.15s;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">← MENÚ</button>
+        <div class="title">CÁLCULO<br>MENTAL</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">PUNTOS</div>
+        <div class="score-value" id="scoreDisplay">0</div>
+      </div>
+    </div>
+
+```
+<div class="game-card">
+  <div class="multiplier" id="multiplier">x1</div>
+
+  <div class="meta-row">
+    <div class="level-pills">
+      <span class="pill active" id="diffLabel">FÁCIL</span>
+      <span class="pill" id="modeLabel" style="border-color:#ffcc00;color:#ffcc00;">MIXTO</span>
+    </div>
+    <div class="timer-container">
+      <div class="timer-num" id="timerNum">10</div>
+      <div class="timer-bar-wrap">
+        <div class="timer-bar" id="timerBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question-wrap">
+    <div class="operation-badge" id="opBadge">SUMA</div>
+    <div class="question" id="question">12 + 8</div>
+  </div>
+
+  <div class="options-grid" id="optionsGrid"></div>
+
+  <div class="streak-row" id="streakRow"></div>
+</div>
+```
+
+  </div>
+
+  <!-- END SCREEN -->
+
+  <div id="endScreen" class="game-card screen">
+    <div class="screen-title" id="endTitle">¡TIEMPO!</div>
+    <div class="screen-sub">RESULTADO FINAL</div>
+    <div class="big-score" id="finalScore">0</div>
+    <div class="stats-row">
+      <div class="stat">
+        <span class="stat-val" id="statCorrect">0</span>
+        <span class="stat-lbl">CORRECTAS</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val" id="statWrong">0</span>
+        <span class="stat-lbl">ERRORES</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val" id="statStreak">0</span>
+        <span class="stat-lbl">RACHA MÁX</span>
+      </div>
+    </div>
+    <button class="btn-main" onclick="showStart()">JUGAR DE NUEVO</button>
+  </div>
+
+</div>
+
+<script>
+// ── CONFIG ──
+const CONFIGS = {
+  facil:   { time: 12, ops: ['+'], range: 20 },
+  medio:   { time: 10, ops: ['+','-','×'], range: 50 },
+  dificil: { time: 8,  ops: ['+','-','×'], range: 99 }
+};
+
+let diff = 'facil';
+let mode = 'mixed';
+let score = 0;
+let streak = 0;
+let maxStreak = 0;
+let correct = 0;
+let wrong = 0;
+let totalQuestions = 20;
+let qCount = 0;
+let timer = null;
+let timeLeft = 10;
+let maxTime = 10;
+let answer = 0;
+let locked = false;
+
+function selectMode(el, m) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  mode = m;
+}
+
+function selectDiff(el, d) {
+  document.querySelectorAll('#startScreen .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  diff = d;
+}
+
+function startGame() {
+  score = 0; streak = 0; maxStreak = 0;
+  correct = 0; wrong = 0; qCount = 0;
+  document.getElementById('startScreen').classList.remove('active');
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('gameScreen').style.display = 'block';
+  document.getElementById('scoreDisplay').textContent = '0';
+  document.getElementById('diffLabel').textContent = diff.toUpperCase();
+  document.getElementById('modeLabel').textContent = mode === 'cadena' ? '🔗 CADENA' : mode.toUpperCase();
+  if (mode === 'cadena') {
+    document.getElementById('modeLabel').style.borderColor = '#a855f7';
+    document.getElementById('modeLabel').style.color = '#a855f7';
+  } else {
+    document.getElementById('modeLabel').style.borderColor = '#ffcc00';
+    document.getElementById('modeLabel').style.color = '#ffcc00';
+  }
+  buildStreakDots();
+  nextQuestion();
+}
+
+function buildStreakDots() {
+  const row = document.getElementById('streakRow');
+  row.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const d = document.createElement('div');
+    d.className = 'streak-dot';
+    d.id = 'dot' + i;
+    row.appendChild(d);
+  }
+}
+
+function updateStreakDots() {
+  for (let i = 0; i < 5; i++) {
+    const d = document.getElementById('dot' + i);
+    if (!d) continue;
+    d.classList.remove('lit','partial');
+    if (i < streak) d.classList.add('lit');
+  }
+  const mult = document.getElementById('multiplier');
+  if (streak >= 3) {
+    mult.textContent = 'x' + Math.min(streak, 5);
+    mult.classList.add('visible');
+  } else {
+    mult.classList.remove('visible');
+  }
+}
+
+function getOps() {
+  const cfg = CONFIGS[diff];
+  if (mode === 'mixed' || mode === 'cadena') return cfg.ops;
+  if (mode === 'suma') return ['+'];
+  if (mode === 'resta') return ['-'];
+  if (mode === 'multi') return ['×'];
+  return cfg.ops;
+}
+
+// ── CADENA: step-by-step state ──
+let cadenaSteps = [];   // [{op, num}] — first entry has op=null
+let cadenaIdx = 0;
+let cadenaAnswer = 0;
+let cadenaRevealTimer = null;
+const STEP_DELAY = { facil: 1500, medio: 1200, dificil: 900 };
+
+function buildCadenaSteps() {
+  const steps = diff === 'facil' ? 3 : diff === 'medio' ? 4 : 5;
+  const allOps = ['+', '-', '×'];
+  const numRange = diff === 'facil' ? 12 : diff === 'medio' ? 20 : 35;
+  const multiMax = diff === 'facil' ? 5  : diff === 'medio' ? 8  : 12;
+
+  let result = 0;
+  let arr = [];
+  let attempts = 0;
+
+  do {
+    arr = [];
+    result = Math.floor(Math.random() * numRange) + 2;
+    arr.push({ op: null, num: result });
+    for (let i = 0; i < steps; i++) {
+      const op = allOps[Math.floor(Math.random() * allOps.length)];
+      const n = op === '×'
+        ? Math.floor(Math.random() * multiMax) + 2
+        : Math.floor(Math.random() * numRange) + 1;
+      arr.push({ op, num: n });
+      if (op === '+') result += n;
+      else if (op === '-') result -= n;
+      else result *= n;
+    }
+    attempts++;
+  } while ((result <= 0 || result > 9999) && attempts < 50);
+
+  return { steps: arr, answer: result };
+}
+
+function generateQuestion() {
+  const cfg = CONFIGS[diff];
+  const ops = getOps();
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  let a, b, ans;
+
+  if (op === '+') {
+    a = Math.floor(Math.random() * cfg.range) + 1;
+    b = Math.floor(Math.random() * cfg.range) + 1;
+    ans = a + b;
+  } else if (op === '-') {
+    a = Math.floor(Math.random() * cfg.range) + 10;
+    b = Math.floor(Math.random() * a) + 1;
+    ans = a - b;
+  } else {
+    const max = diff === 'facil' ? 10 : diff === 'medio' ? 12 : 15;
+    a = Math.floor(Math.random() * max) + 2;
+    b = Math.floor(Math.random() * max) + 2;
+    ans = a * b;
+  }
+
+  const opLabel = op === '+' ? 'SUMA' : op === '-' ? 'RESTA' : 'MULTIPLICACIÓN';
+  return { text: `${a} ${op} ${b}`, answer: ans, op: opLabel };
+}
+
+function generateOptions(ans) {
+  const opts = new Set([ans]);
+  const spread = mode === 'cadena' ? Math.max(40, Math.ceil(Math.abs(ans) * 0.35)) : 20;
+  let attempts = 0;
+  while (opts.size < 4 && attempts < 300) {
+    attempts++;
+    const off = Math.floor(Math.random() * spread * 2) - spread;
+    const candidate = ans + off;
+    if (candidate !== ans && candidate > 0) opts.add(candidate);
+  }
+  return [...opts].sort(() => Math.random() - 0.5);
+}
+
+// ── CADENA REVEAL LOOP ──
+function startCadenaReveal() {
+  const data = buildCadenaSteps();
+  cadenaSteps = data.steps;
+  cadenaAnswer = data.answer;
+  answer = cadenaAnswer;
+  cadenaIdx = 0;
+  locked = true; // lock until all steps shown
+
+  const qEl = document.getElementById('question');
+  const badge = document.getElementById('opBadge');
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  document.getElementById('timerNum').textContent = '—';
+  document.getElementById('timerBar').style.width = '100%';
+
+  const totalSteps = cadenaSteps.length;
+  const delay = STEP_DELAY[diff];
+
+  // Progress dots at top of question
+  badge.innerHTML = ''; 
+  for (let i = 0; i < totalSteps; i++) {
+    const dot = document.createElement('span');
+    dot.id = 'cdot' + i;
+    dot.style.cssText = `display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--border);margin:0 3px;transition:background 0.2s;`;
+    badge.appendChild(dot);
+  }
+
+  function showStep(i) {
+    if (i >= totalSteps) {
+      // All shown — show "?" and start answer timer
+      qEl.classList.remove('pop');
+      void qEl.offsetWidth;
+      qEl.classList.add('pop');
+      qEl.style.color = 'var(--accent3)';
+      qEl.textContent = '?';
+
+      const opts = generateOptions(cadenaAnswer);
+      opts.forEach(o => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = o;
+        btn.onclick = () => pick(btn, o);
+        grid.appendChild(btn);
+      });
+      locked = false;
+      startTimer();
+      return;
+    }
+
+    const step = cadenaSteps[i];
+    // light up progress dot
+    const dot = document.getElementById('cdot' + i);
+    if (dot) dot.style.background = 'var(--accent)';
+
+    qEl.classList.remove('pop');
+    void qEl.offsetWidth;
+    qEl.classList.add('pop');
+    qEl.style.color = 'var(--text)';
+
+    if (step.op === null) {
+      qEl.textContent = step.num;
+    } else {
+      qEl.textContent = `${step.op}  ${step.num}`;
+    }
+
+    cadenaRevealTimer = setTimeout(() => showStep(i + 1), delay);
+  }
+
+  showStep(0);
+}
+
+function nextQuestion() {
+  if (qCount >= totalQuestions) { endGame(); return; }
+  clearTimeout(cadenaRevealTimer);
+  locked = false;
+  qCount++;
+
+  document.getElementById('question').style.color = 'var(--text)';
+
+  if (mode === 'cadena') {
+    startCadenaReveal();
+    return;
+  }
+
+  const q = generateQuestion();
+  answer = q.answer;
+
+  const el = document.getElementById('question');
+  el.textContent = q.text;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+
+  document.getElementById('opBadge').textContent = q.op;
+
+  const opts = generateOptions(q.answer);
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  opts.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = o;
+    btn.onclick = () => pick(btn, o);
+    grid.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timer);
+  maxTime = CONFIGS[diff].time;
+  timeLeft = maxTime;
+  updateTimer();
+  timer = setInterval(() => {
+    timeLeft -= 0.1;
+    if (timeLeft <= 0) { timeLeft = 0; updateTimer(); clearInterval(timer); onTimeout(); }
+    else updateTimer();
+  }, 100);
+}
+
+function updateTimer() {
+  const n = document.getElementById('timerNum');
+  const bar = document.getElementById('timerBar');
+  const pct = (timeLeft / maxTime) * 100;
+  n.textContent = Math.ceil(timeLeft);
+  bar.style.width = pct + '%';
+  const danger = timeLeft <= 3;
+  n.classList.toggle('danger', danger);
+  bar.classList.toggle('danger', danger);
+}
+
+function onTimeout() {
+  if (locked) return;
+  locked = true;
+  streak = 0;
+  wrong++;
+  updateStreakDots();
+  document.querySelectorAll('.opt-btn').forEach(b => {
+    if (+b.textContent === answer) b.classList.add('correct');
+  });
+  showFeedback('TIEMPO ⏱', true);
+  setTimeout(nextQuestion, 900);
+}
+
+function pick(btn, val) {
+  if (locked) return;
+  locked = true;
+  clearInterval(timer);
+
+  if (val === answer) {
+    streak++;
+    maxStreak = Math.max(maxStreak, streak);
+    correct++;
+    const mult = Math.min(streak, 5);
+    const cadenaBonus = mode === 'cadena' ? 15 : 0;
+    const pts = (10 + cadenaBonus) * (streak >= 3 ? mult : 1) + Math.ceil(timeLeft);
+    score += pts;
+    btn.classList.add('correct');
+    document.getElementById('scoreDisplay').textContent = score;
+    updateStreakDots();
+    showFeedback(streak >= 5 ? '🔥 RACHA x5!' : streak >= 3 ? '⚡ x' + mult : '¡CORRECTO!', false);
+    setTimeout(nextQuestion, 600);
+  } else {
+    streak = 0;
+    wrong++;
+    btn.classList.add('wrong');
+    document.querySelectorAll('.opt-btn').forEach(b => {
+      if (+b.textContent === answer) b.classList.add('correct');
+    });
+    updateStreakDots();
+    showFeedback('✗ ERA ' + answer, true);
+    setTimeout(nextQuestion, 900);
+  }
+}
+
+function showFeedback(msg, isWrong) {
+  const el = document.getElementById('feedback');
+  el.textContent = msg;
+  el.classList.toggle('wrong-fb', isWrong);
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 700);
+}
+
+function endGame() {
+  clearInterval(timer);
+  document.getElementById('gameScreen').style.display = 'none';
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('statCorrect').textContent = correct;
+  document.getElementById('statWrong').textContent = wrong;
+  document.getElementById('statStreak').textContent = maxStreak;
+  const title = score >= 400 ? '¡GENIAL!' : score >= 200 ? '¡BIEN HECHO!' : '¡SIGUE PRACTICANDO!';
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endScreen').classList.add('active');
+}
+
+function goToMenu() {
+  clearInterval(timer);
+  clearTimeout(cadenaRevealTimer);
+  locked = true;
+  document.getElementById('gameScreen').style.display = 'none';
+  document.getElementById('startScreen').style.display = 'flex';
+  document.getElementById('startScreen').classList.add('active');
+}
+
+function showStart() {
+  document.getElementById('endScreen').classList.remove('active');
+  document.getElementById('startScreen').style.display = 'flex';
+  document.getElementById('startScreen').classList.add('active');
+}
+</script>
+
+</body>
+</html>
